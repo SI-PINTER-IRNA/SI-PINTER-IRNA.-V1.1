@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SI-PINTER IRNA V.1.1 - Sistem Pendokumentasian Terpadu Pasien Rawat Inap</title>
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS Play CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        medical: {
+                            50: '#f4f8ff',
+                            100: '#e8f1fe',
+                            200: '#c7defd',
+                            500: '#1d5ed8',
+                            600: '#154ec1',
+                            800: '#0f358a',
+                            900: '#0b235c'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Gaya Kustom Tambahan */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .view-section {
+            display: none;
+            animation: fadeIn 0.25s ease-out;
+        }
+        .view-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Aturan Cetak (Print Ready Layout) */
+        @media print {
+            body {
+                background: white !important;
+                color: black !important;
+                font-size: 12px;
+            }
+            .no-print, 
+            header, 
+            nav,
+            #sync-banner-alert,
+            .toast-container,
+            #modal-overlay,
+            #confirm-modal,
+            .action-buttons,
+            #empty-sbar-action,
+            .visual-shift-banner,
+            #vs-selector-container {
+                display: none !important;
+            }
+            .view-section {
+                display: none !important;
+            }
+            #view-monitor {
+                display: block !important;
+                width: 100% !important;
+            }
+            .patient-card {
+                border: 1px solid #cbd5e1 !important;
+                box-shadow: none !important;
+                break-inside: avoid;
+                margin-bottom: 2rem;
+                page-break-inside: avoid;
+            }
+            .print-header {
+                display: block !important;
+            }
+            .print-signatures {
+                display: grid !important;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 2rem;
+                margin-top: 3rem;
+                break-inside: avoid;
+            }
+        }
+        .print-header, .print-signatures {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col antialiased">
+
+    <!-- HEADER & NAVIGASI UTAMA -->
+    <header class="bg-medical-900 text-white shadow-md no-print sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col lg:flex-row justify-between items-center py-4 gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="bg-blue-500 p-2 rounded-xl shadow-inner">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold tracking-tight">SI-PINTER IRNA <span class="text-blue-400">V.1.1</span></h1>
+                        <p class="text-[10px] text-blue-200 uppercase tracking-wider font-semibold">Sistem Pendokumentasian Terpadu Pasien Rawat Inap</p>
+                    </div>
+                </div>
+                
+                <!-- MENU NAVIGASI UTAMA DENGAN BADGE COUNTER SINKRONISASI -->
+                <nav class="flex flex-wrap bg-medical-800/80 p-1 rounded-xl border border-medical-800">
+                    <button onclick="switchView('monitor')" id="nav-monitor" class="px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all text-white bg-blue-600 shadow-sm flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        Monitor Bangsal
+                        <span id="count-active" class="px-1.5 py-0.5 text-[10px] bg-blue-800 text-white rounded-full font-bold ml-1">0</span>
+                    </button>
+                    <button onclick="switchView('form')" id="nav-form" class="px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all text-blue-200 hover:text-white flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                        Registrasi & SBAR
+                    </button>
+                    <button onclick="switchView('archive')" id="nav-archive" class="px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all text-blue-200 hover:text-white flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                        Arsip & Riwayat
+                        <span id="count-archive" class="px-1.5 py-0.5 text-[10px] bg-medical-700 text-blue-200 rounded-full font-bold ml-1">0</span>
+                    </button>
+                    <button onclick="switchView('cloud')" id="nav-cloud" class="px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all text-blue-200 hover:text-white flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+                        Koneksi Cloud
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- KOP MEDIS RAWAT INAP UNTUK HASIL CETAK PDF/FISIK -->
+    <div class="print-header px-8 pt-8">
+        <div style="border-bottom: 3px double #000; padding-bottom: 12px; margin-bottom: 18px;">
+            <table style="width: 100%;">
+                <tr>
+                    <td style="width: 15%;">
+                        <div style="border: 2px solid #000; padding: 8px; text-align: center; font-weight: bold; font-size: 14px;">SI-PINTER</div>
+                    </td>
+                    <td style="text-align: center; width: 70%;">
+                        <h1 style="font-size: 20px; font-weight: bold; margin: 0;">REKAM MEDIS & LAPORAN OPERAN JAGA (SBAR)</h1>
+                        <p style="font-size: 10px; margin: 4px 0 0 0; letter-spacing: 0.5px;">SISTEM PENDOKUMENTASIAN TERPADU PASIEN RAWAT INAP (SI-PINTER IRNA V.1.1)</p>
+                    </td>
+                    <td style="width: 15%; text-align: right;">
+                        <span style="font-size: 10px;" id="print-timestamp"></span>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <!-- MAIN CONTAINER - SATU VIEW UTAMA AKTIF DALAM SATU WAKTU -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8 w-full">
+
+        <!-- STICKY CLOUD CONNECTION STATUS ALERT -->
+        <div id="sync-banner-alert" class="hidden mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between text-xs text-emerald-800 no-print">
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>Terhubung dengan Google Spreadsheet. Seluruh perubahan disinkronkan secara otomatis.</span>
+            </div>
+            <button onclick="switchView('cloud')" class="underline hover:text-emerald-950 font-bold">Kelola Koneksi</button>
+        </div>
+
+        <!-- ==================================================== -->
+        <!-- VIEW 1: MONITOR BANGSAL (VIEW UTAMA DAFTAR PASIEN) -->
+        <!-- ==================================================== -->
+        <section id="view-monitor" class="view-section active space-y-6">
+            
+            <div class="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm no-print">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Visual Shift SBAR:</span>
+                    <div class="flex bg-slate-100 p-1 rounded-xl" id="vs-selector-container">
+                        <button onclick="setVisualShift('Pagi')" id="vs-Pagi" class="vs-btn px-3 py-1.5 text-xs font-bold rounded-lg transition-all bg-amber-100 text-amber-800 ring-1 ring-amber-400">Pagi</button>
+                        <button onclick="setVisualShift('Siang')" id="vs-Siang" class="vs-btn px-3 py-1.5 text-xs font-bold rounded-lg transition-all text-slate-600 hover:bg-slate-200">Siang</button>
+                        <button onclick="setVisualShift('Malam')" id="vs-Malam" class="vs-btn px-3 py-1.5 text-xs font-bold rounded-lg transition-all text-slate-600 hover:bg-slate-200">Malam</button>
+                    </div>
+                </div>
+                
+                <!-- Search and Action Bar -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="relative w-full sm:w-64">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        </span>
+                        <input type="text" id="search-input" oninput="renderDashboard()" placeholder="Cari Nama/Bed/Diagnosa..." class="w-full text-xs pl-9 pr-4 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all" />
+                    </div>
+                    <button onclick="openRegisterView()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs px-3 py-2 rounded-xl flex items-center gap-1.5 shadow-sm transition-all">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                        Pasien Baru
+                    </button>
+                </div>
+            </div>
+
+            <!-- NOTIFIKASI SHIFT BANNER -->
+            <div class="visual-shift-banner bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-xl shadow-sm flex items-center justify-between no-print">
+                <div class="flex items-center gap-3">
+                    <span class="p-2 bg-amber-100 text-amber-600 rounded-lg shrink-0">
+                        <svg class="w-5 h-5 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m2.828-9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+                    </span>
+                    <div>
+                        <p class="text-xs font-bold text-amber-900">Mata Memantau Seluruh Bed Aktif!</p>
+                        <p class="text-[11px] text-amber-700">Pasien rawat aktif selalu tampil. Konten SBAR di bawah menyesuaikan dengan Visual Shift <strong id="banner-active-shift" class="underline">Pagi</strong>.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CONTAINER KARTU PASIEN (GRID) -->
+            <div id="patient-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Diisi Dinamik oleh JavaScript -->
+            </div>
+
+        </section>
+
+        <!-- ==================================================== -->
+        <!-- VIEW 2: REGISTRASI & SBAR (FORM INPUT SEDERHANA) -->
+        <!-- ==================================================== -->
+        <section id="view-form" class="view-section max-w-3xl mx-auto">
+            
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6">
+                <div class="border-b border-slate-100 pb-4 flex justify-between items-center">
+                    <div class="flex items-center gap-2">
+                        <span class="p-2 bg-blue-50 text-blue-600 rounded-xl">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        </span>
+                        <h2 class="text-md sm:text-lg font-bold text-slate-800" id="form-title">Daftar / Update Pasien Rawat Inap</h2>
+                    </div>
+                    <button onclick="resetFormAndGoBack()" class="text-xs font-semibold text-rose-600 hover:underline">Batalkan Pengisian</button>
+                </div>
+
+                <form id="patient-form" onsubmit="handleFormSubmit(event)" class="space-y-6">
+                    <input type="hidden" id="form-patient-id" value="">
+                    
+                    <!-- IDENTITAS PASIEN -->
+                    <div class="space-y-4">
+                        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 pb-1">1. Informasi Identitas</h3>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Nama Lengkap Pasien *</label>
+                                <input type="text" id="p-name" required placeholder="Contoh: Tn. Ahmad Rivai" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Nomor Bed / Ruangan *</label>
+                                <input type="text" id="p-bed" required placeholder="Contoh: Sakura 01" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Status Pasien *</label>
+                                <select id="p-status" onchange="handleStatusChange()" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white transition-all">
+                                    <option value="Aktif">Aktif (Rawat Inap)</option>
+                                    <option value="Pulang/Sembuh">Pulang / Sembuh</option>
+                                    <option value="APS">Atas Permintaan Sendiri (APS)</option>
+                                    <option value="Meninggal">Meninggal</option>
+                                    <option value="Pindah Ruang">Pindah Ruang</option>
+                                    <option value="Rujuk">Rujuk</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MEDIS & PJ -->
+                    <div class="space-y-4">
+                        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 pb-1">2. Catatan Medis & Tim Jaga</h3>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Diagnosa Medis Utama *</label>
+                                <input type="text" id="p-diagnosis" required placeholder="Contoh: DHF Grade II, Syok Hipovolemik" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all" />
+                            </div>
+                            
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Dokter DPJP *</label>
+                                    <input type="text" id="p-dpjp" required placeholder="Contoh: dr. Setiawan, Sp.PD" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Dokter Konsulen / Lainnya</label>
+                                    <input type="text" id="p-konsulen" placeholder="Contoh: dr. Halim, Sp.JP" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all" />
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200/60">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Perawat Penanggung Jawab *</label>
+                                    <input type="text" id="p-nurse" required placeholder="Contoh: Ns. Ririn" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white transition-all" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Shift Kerja Jaga *</label>
+                                    <select id="p-shift" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white transition-all">
+                                        <option value="Pagi">Dinas Pagi</option>
+                                        <option value="Siang">Dinas Siang</option>
+                                        <option value="Malam">Dinas Malam</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BLOK INPUT SBAR MANDIRI -->
+                    <div class="space-y-4 pt-2" id="sbar-fields">
+                        <h3 class="text-xs font-bold text-blue-600 uppercase tracking-widest border-b border-blue-50 pb-1 flex items-center gap-1">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                            3. Pengisian Handover (S-B-A-R)
+                        </h3>
+
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-amber-700 mb-1 uppercase tracking-wider">Situation (S)</label>
+                                <textarea id="p-sbar-s" rows="2" placeholder="Tuliskan keluhan utama, tanda vital abnormal, kondisi gawat darurat pasien saat ini..." class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-emerald-700 mb-1 uppercase tracking-wider">Background (B)</label>
+                                <textarea id="p-sbar-b" rows="2" placeholder="Riwayat masuk, diagnosis terdahulu, asupan cairan, prosedur tindakan, terapi obat berjalan..." class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-blue-700 mb-1 uppercase tracking-wider">Assessment (A)</label>
+                                <textarea id="p-sbar-a" rows="2" placeholder="Hasil analisa keperawatan terkini, interpretasi klinis, status hemodinamik..." class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-rose-700 mb-1 uppercase tracking-wider">Recommendation (R)</label>
+                                <textarea id="p-sbar-r" rows="2" placeholder="Rencana intervensi dinas berikutnya, target pemantauan, instruksi dokter DPJP..." class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2 pt-4 border-t border-slate-100">
+                        <button type="submit" class="flex-grow bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-xl text-sm tracking-wide shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+                            Simpan Rekam Medis
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+        </section>
+
+        <!-- ==================================================== -->
+        <!-- VIEW 3: ARSIP & RIWAYAT PASIEN (DOKUMEN PULANG) -->
+        <!-- ==================================================== -->
+        <section id="view-archive" class="view-section space-y-6">
+            
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                    <div>
+                        <h2 class="text-md sm:text-lg font-bold text-slate-800">Arsip & Riwayat Pasien Rawat Inap</h2>
+                        <p class="text-xs text-slate-400">Daftar rekam medis pasien yang telah keluar/disposisi dari bangsal aktif.</p>
+                    </div>
+                    <div class="relative w-full sm:w-64">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        </span>
+                        <input type="text" id="archive-search-input" oninput="renderDashboard()" placeholder="Cari nama atau diagnosa arsip..." class="w-full text-xs pl-9 pr-4 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all" />
+                    </div>
+                </div>
+
+                <div id="archive-list-container" class="space-y-4">
+                    <!-- Diisi Dinamik oleh JavaScript -->
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ==================================================== -->
+        <!-- VIEW 4: KONEKSI & SETTING CLOUD GOOGLE SHEETS -->
+        <!-- ==================================================== -->
+        <section id="view-cloud" class="view-section max-w-2xl mx-auto space-y-6">
+            
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6">
+                <div class="flex items-center gap-3">
+                    <span class="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <h2 class="text-md sm:text-lg font-bold text-slate-800">Sinkronisasi Cloud Google Spreadsheet</h2>
+                        <p class="text-xs text-slate-400">Hubungkan database SI-PINTER agar data tersimpan aman di cloud.</p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-4">
+                    <div>
+                        <label for="gas-setting-url" class="block text-xs font-bold text-slate-500 mb-1 uppercase tracking-wider">Google Apps Script Web App URL:</label>
+                        <input type="text" id="gas-setting-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full text-xs bg-white border border-slate-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all" />
+                    </div>
+                    
+                    <div class="flex flex-wrap gap-2 pt-2">
+                        <button id="btn-setting-connect" onclick="toggleSettingConnection()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold uppercase tracking-wider rounded-lg transition-all shadow-sm">Hubungkan</button>
+                        <button id="btn-setting-pull" onclick="pullData()" disabled class="px-3 py-2 bg-slate-100 text-slate-400 cursor-not-allowed text-xs font-bold uppercase rounded-lg transition-all">Tarik Data (Pull)</button>
+                        <button id="btn-setting-push" onclick="pushData()" disabled class="px-3 py-2 bg-slate-100 text-slate-400 cursor-not-allowed text-xs font-bold uppercase rounded-lg transition-all">Kirim Data (Push)</button>
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-100 pt-4 space-y-3">
+                    <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Status Integrasi Saat Ini:</h3>
+                    <div class="grid grid-cols-2 gap-4 text-xs">
+                        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                            <span class="block text-slate-400">Status Koneksi:</span>
+                            <strong id="status-cloud-badge" class="text-rose-600">Terputus (Mode Lokal)</strong>
+                        </div>
+                        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                            <span class="block text-slate-400">Total Bed Terdaftar:</span>
+                            <strong id="status-total-beds" class="text-slate-700">0 Pasien</strong>
+                        </div>
+                    </div>
+                    <button onclick="openHelpModal()" class="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Lihat panduan instalasi & Script Web App GAS
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-800 text-slate-400 text-xs py-6 mt-12 border-t border-slate-700 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-2">
+            <p class="font-semibold text-slate-300">SI-PINTER IRNA v1.1 - Sistem Pendokumentasian Terpadu Pasien Rawat Inap</p>
+            <p>Sistem dirancang untuk mempertahankan stabilitas rekam SBAR keperawatan dan integrasi dua arah Google Sheets.</p>
+        </div>
+    </footer>
+
+    <!-- MODAL INTEGRASI & PANDUAN GAS -->
+    <div id="help-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-slate-900 text-white p-5 flex justify-between items-center shrink-0">
+                <h3 class="text-lg font-bold flex items-center gap-2">
+                    <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    Panduan Penyambungan Google Apps Script (GAS) - SI-PINTER
+                </h3>
+                <button onclick="closeHelpModal()" class="text-slate-400 hover:text-white transition-all">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            
+            <div class="p-6 overflow-y-auto space-y-6 text-sm text-slate-600 leading-relaxed">
+                <div>
+                    <h4 class="font-bold text-slate-800 text-md mb-2">Langkah 1: Siapkan Google Spreadsheet</h4>
+                    <p class="mb-2">Buatlah Google Spreadsheet baru. Tidak perlu menyetel kolom, sistem backend Apps Script akan otomatis membuat Sheet bernama <strong class="text-blue-600">"SipinterPatients"</strong> beserta seluruh strukturnya pada inisialisasi awal.</p>
+                </div>
+
+                <hr class="border-slate-200">
+
+                <div>
+                    <h4 class="font-bold text-slate-800 text-md mb-2">Langkah 2: Pasang Google Apps Script</h4>
+                    <p class="mb-3">Buka Google Spreadsheet tersebut, klik menu <strong>Ekstensi</strong> &rarr; <strong>Apps Script</strong>. Hapus semua kode default and ganti dengan kode berikut secara utuh:</p>
+                    
+                    <div class="relative bg-slate-900 rounded-xl p-4 text-xs font-mono text-emerald-400 overflow-x-auto max-h-60 border border-slate-800">
+                        <pre><code>// BACKEND SCRIPT SINKRONISASI SI-PINTER IRNA V.1.1
+const SHEET_NAME = "SipinterPatients";
+
+function doGet(e) {
+  return ContentService.createTextOutput(JSON.stringify({ 
+    status: "success", 
+    data: getDataFromSheet() 
+  })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    setupDatabase();
+    const payload = JSON.parse(e.postData.contents);
+    const clientData = payload.data || [];
+    const mergedData = mergeData(clientData);
+    
+    return ContentService.createTextOutput(JSON.stringify({ 
+      status: "success", 
+      data: mergedData 
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch(err) {
+    return ContentService.createTextOutput(JSON.stringify({ 
+      status: "error", 
+      message: err.toString() 
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function setupDatabase() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_NAME);
+    // Setup header kolom
+    sheet.appendRow(["ID", "Name", "Bed", "Diagnosis", "DPJP", "Konsulen", "PjNurse", "Shift", "Status", "S", "B", "A", "R", "UpdatedAt", "LogsJson"]);
+    sheet.getRange(1, 1, 1, 15).setFontWeight("bold").setBackground("#e2e8f0");
+  }
+}
+
+function getDataFromSheet() {
+  setupDatabase();
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+  const rows = sheet.getDataRange().getValues();
+  if (rows.length <= 1) return [];
+  
+  const headers = rows[0];
+  const data = [];
+  
+  for (let i = 1; i < rows.length; i++) {
+    const row = rows[i];
+    const patient = {};
+    for (let j = 0; j < headers.length; j++) {
+      const headerName = headers[j].toString();
+      let value = row[j];
+      
+      // Khusus untuk LogsJson kembalikan ke format array
+      if (headers[j] === "LogsJson") {
+        try {
+          value = value ? JSON.parse(value) : [];
+        } catch(e) {
+          value = [];
+        }
+      }
+      // Khusus ID pastikan bertipe string
+      if (headers[j] === "ID") {
+        value = value.toString();
+      }
+      
+      patient[headers[j]] = value;
+    }
+    data.push(patient);
+  }
+  return data;
+}
+
+function mergeData(clientData) {
+  setupDatabase();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(SHEET_NAME);
+  const serverData = getDataFromSheet();
+  
+  const serverMap = new Map(serverData.map(p => [p.ID, p]));
+  const clientMap = new Map(clientData.map(p => [p.ID, p]));
+  
+  const finalMap = new Map();
+  
+  // Gabungkan server dan client berdasarkan timestamp UpdatedAt terbaru
+  const allIds = new Set([...serverMap.keys(), ...clientMap.keys()]);
+  
+  allIds.forEach(id => {
+    const sItem = serverMap.get(id);
+    const cItem = clientMap.get(id);
+    
+    if (sItem && cItem) {
+      const sTime = new Date(sItem.UpdatedAt).getTime();
+      const cTime = new Date(cItem.UpdatedAt).getTime();
+      if (cTime >= sTime) {
+        finalMap.set(id, cItem);
+      } else {
+        finalMap.set(id, sItem);
+      }
+    } else if (cItem) {
+      finalMap.set(id, cItem);
+    } else {
+      finalMap.set(id, sItem);
+    }
+  });
+  
+  // Tulis ulang seluruh data tergabung ke Sheet untuk merapikan database
+  sheet.clear();
+  sheet.appendRow(["ID", "Name", "Bed", "Diagnosis", "DPJP", "Konsulen", "PjNurse", "Shift", "Status", "S", "B", "A", "R", "UpdatedAt", "LogsJson"]);
+  sheet.getRange(1, 1, 1, 15).setFontWeight("bold").setBackground("#e2e8f0");
+  
+  const updatedList = Array.from(finalMap.values());
+  updatedList.forEach(p => {
+    sheet.appendRow([
+      p.ID || "",
+      p.Name || "",
+      p.Bed || "",
+      p.Diagnosis || "",
+      p.DPJP || "",
+      p.Konsulen || "",
+      p.PjNurse || "",
+      p.Shift || "",
+      p.Status || "Aktif",
+      p.S || "",
+      p.B || "",
+      p.A || "",
+      p.R || "",
+      p.UpdatedAt || new Date().toISOString(),
+      JSON.stringify(p.LogsJson || [])
+    ]);
+  });
+  
+  return updatedList;
+}</code></pre>
+                    </div>
+                </div>
+
+                <hr class="border-slate-200">
+
+                <div>
+                    <h4 class="font-bold text-slate-800 text-md mb-2">Langkah 3: Deploy sebagai Aplikasi Web</h4>
+                    <ul class="list-decimal pl-5 space-y-1.5">
+                        <li>Klik tombol <strong>Terapkan (Deploy)</strong> di kanan atas, pilih <strong>Terapkan Baru</strong>.</li>
+                        <li>Pilih Jenis sebagai <strong>Aplikasi Web</strong>.</li>
+                        <li>Ganti <em>"Siapa yang memiliki akses"</em> menjadi <strong>"Siapa Saja (Anyone)"</strong>. Ini sangat krusial agar aplikasi bisa berkomunikasi secara aman.</li>
+                        <li>Klik <strong>Terapkan</strong>, berikan otorisasi akses Google Anda jika diminta.</li>
+                        <li>Salin <strong>URL Aplikasi Web</strong> yang dihasilkan. Tempelkan URL tersebut ke kolom penyambungan di bagian atas aplikasi ini.</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="bg-slate-50 p-4 border-t border-slate-200 flex justify-end shrink-0">
+                <button onclick="closeHelpModal()" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-md">Mengerti, Tutup Panduan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DIALOG KONFIRMASI CUSTOM -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-100 p-6 space-y-4">
+            <div class="flex items-center gap-3 text-amber-600">
+                <span class="p-2 bg-amber-50 rounded-lg">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                </span>
+                <h3 class="text-md font-bold text-slate-800" id="confirm-title">Konfirmasi Tindakan</h3>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed" id="confirm-body">Apakah Anda yakin ingin melanjutkan tindakan ini? Data yang terhapus secara permanen tidak dapat dipulihkan.</p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeConfirmModal(false)" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition-all">Batal</button>
+                <button onclick="closeConfirmModal(true)" id="confirm-btn-yes" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-lg transition-all shadow-sm">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- WADAH TOAST NOTIFICATION -->
+    <div class="toast-container fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none no-print">
+        <!-- Notifikasi Mengambang Diisi Dinamik JavaScript -->
+    </div>
+
+    <!-- LOGIKA UTAMA SCRIPT -->
+    <script>
+        // INISIALISASI VARIABEL GLOBAL
+        let patients = [];
+        let activeView = 'monitor'; // 'monitor', 'form', 'archive', 'cloud'
+        let visualShift = 'Pagi'; // visual display filter for SBAR
+        let activeConfirmAction = null;
+
+        // FORMAT TANGGAL DETIL INDONESIA
+        function formatDateIndonesian(dateObj) {
+            const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            
+            const day = days[dateObj.getDay()];
+            const date = dateObj.getDate();
+            const month = months[dateObj.getMonth()];
+            const year = dateObj.getFullYear();
+            
+            const hours = String(dateObj.getHours()).padStart(2, '0');
+            const minutes = String(dateObj.getMinutes()).padStart(2, '0');
+            const seconds = String(dateObj.getSeconds()).padStart(2, '0');
+            
+            return `${day}, ${date} ${month} ${year} - Pukul ${hours}:${minutes}:${seconds} WIB`;
+        }
+
+        // INIT DATA DEFAULT JIKA LOCALSTORAGE KOSONG
+        function initDefaultData() {
+            const dataInStorage = localStorage.getItem('SIPINTER_IRNA_PATIENTS');
+            if (!dataInStorage || JSON.parse(dataInStorage).length === 0) {
+                const samplePatients = [
+                    {
+                        ID: "init-1",
+                        Name: "Tn. Budi Setiadi",
+                        Bed: "Sakura 01",
+                        Diagnosis: "Acute Myocardial Infarction (AMI)",
+                        DPJP: "dr. Hermawan, Sp.JP",
+                        Konsulen: "dr. Handoko, Sp.PD",
+                        PjNurse: "Ns. Shanti",
+                        Shift: "Pagi",
+                        Status: "Aktif",
+                        S: "Pasien mengeluh nyeri dada kiri menjalar ke bahu kiri skala 6/10, terasa seperti tertindih beban berat.",
+                        B: "Riwayat hipertensi sejak 5 tahun. Masuk IGD semalam pukul 23:00, telah terpasang kateter IV fluid RL 15 tpm, loading Aspilet 160mg dan Clopidogrel 300mg.",
+                        A: "KU Lemah, gelisah, pucat, akral dingin. TTV: TD 140/90 mmHg, HR 105x/m, RR 24x/m, SpO2 96% nasal kanul 3 lpm.",
+                        R: "Lanjutkan observasi nyeri dada berkala, rekam EKG ulang jika nyeri bertambah berat, lapor DPJP kolaborasi pemberian Isosorbide Dinitrate (ISDN) sublingual.",
+                        UpdatedAt: new Date().toISOString(),
+                        LogsJson: []
+                    },
+                    {
+                        ID: "init-2",
+                        Name: "An. Keysha Aurelia",
+                        Bed: "Sakura 02",
+                        Diagnosis: "Dengue Hemorrhagic Fever Grade II",
+                        DPJP: "dr. Amalia, Sp.A",
+                        Konsulen: "",
+                        PjNurse: "Ns. Rudi",
+                        Shift: "Siang",
+                        Status: "Aktif",
+                        S: "Demam naik turun hari ke-5, saat ini suhu tubuh 38.2 C. Mengeluh mual dan nyeri perut bagian kanan atas.",
+                        B: "Trombosit pagi ini 62.000 (menurun dari kemarin 85.000). Cairan infus asupan oral kurang karena mual muntah.",
+                        A: "KU Cukup, tampak lemas. TTV: TD 100/70 mmHg, HR 92x/m, T 38.2 C, bintik perdarahan (petechiae) positif di kedua ekstremitas bawah.",
+                        R: "Berikan kompres hangat, monitor tetesan infus RL 20 tpm dengan ketat, cek darah lengkap ulang (DL) besok pagi pukul 06:00.",
+                        UpdatedAt: new Date().toISOString(),
+                        LogsJson: []
+                    },
+                    {
+                        ID: "init-3",
+                        Name: "Ny. Fatimah Siregar",
+                        Bed: "Sakura 03",
+                        Diagnosis: "Gastroenteritis Dehidrasi Sedang",
+                        DPJP: "dr. Bahar, Sp.PD",
+                        Konsulen: "",
+                        PjNurse: "Ns. Maya",
+                        Shift: "Malam",
+                        Status: "Aktif",
+                        S: "Pasien mengeluh lemas pasca BAB cair sebanyak 6 kali dalam 12 jam terakhir, nafsu makan menurun.",
+                        B: "Riwayat diabetes tipe II terkontrol. Infus terpasang NaCl 0.9% 20 tpm, terapi oral parasetamol 3x500mg jika demam.",
+                        A: "Mukosa bibir kering, turgor kulit agak lambat kembali (2 detik). TTV: TD 110/70 mmHg, HR 88x/m, RR 18x/m, T 37.1 C.",
+                        R: "Evaluasi frekuensi BAB dan volume cairan masuk-keluar (intake-output balance) per 8 jam, tawarkan minum sedikit-sedikit tapi sering.",
+                        UpdatedAt: new Date().toISOString(),
+                        LogsJson: []
+                    }
+                ];
+                localStorage.setItem('SIPINTER_IRNA_PATIENTS', JSON.stringify(samplePatients));
+                patients = samplePatients;
+                showToast("Inisialisasi awal 3 Bed Sakura berhasil disiapkan.", "info");
+            } else {
+                patients = JSON.parse(dataInStorage);
+            }
+        }
+
+        // TAMPILKAN POPUP TOAST
+        function showToast(message, type = 'success') {
+            const container = document.querySelector('.toast-container');
+            const toast = document.createElement('div');
+            
+            const bgClass = {
+                'success': 'bg-emerald-600 text-white',
+                'error': 'bg-rose-600 text-white',
+                'warning': 'bg-amber-600 text-white',
+                'info': 'bg-blue-600 text-white'
+            }[type] || 'bg-slate-800 text-white';
+
+            toast.className = `p-4 rounded-xl shadow-lg text-xs font-semibold tracking-wide flex items-center justify-between gap-3 pointer-events-auto transition-all duration-300 transform translate-y-5 opacity-0 ${bgClass}`;
+            toast.innerHTML = `
+                <div class="flex items-center gap-2">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span>${message}</span>
+                </div>
+                <button onclick="this.parentElement.remove()" class="hover:opacity-75 font-bold">✕</button>
+            `;
+
+            container.appendChild(toast);
+            
+            // Animate In
+            setTimeout(() => {
+                toast.classList.remove('translate-y-5', 'opacity-0');
+            }, 10);
+
+            // Auto Remove
+            setTimeout(() => {
+                toast.classList.add('translate-y-5', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 4500);
+        }
+
+        // KONTROL MODAL BANTUAN
+        function openHelpModal() {
+            document.getElementById('help-modal').classList.remove('hidden');
+        }
+        function closeHelpModal() {
+            document.getElementById('help-modal').classList.add('hidden');
+        }
+
+        // KONTROL MODAL KONFIRMASI CUSTOM
+        function triggerConfirmModal(title, body, yesCallback) {
+            document.getElementById('confirm-title').innerText = title;
+            document.getElementById('confirm-body').innerText = body;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+            activeConfirmAction = yesCallback;
+        }
+
+        function closeConfirmModal(accepted) {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            if (accepted && activeConfirmAction) {
+                activeConfirmAction();
+            }
+            activeConfirmAction = null;
+        }
+
+        // TABS / VIEW NAVIGATION CONTROLLER (MENGGANTI SATU DASBOR PENUH)
+        function switchView(viewName) {
+            activeView = viewName;
+            
+            // Sembunyikan semua section
+            document.querySelectorAll('.view-section').forEach(sec => {
+                sec.classList.remove('active');
+            });
+            
+            // Reset active style semua nav-buttons (Pertahankan count elements di navigasi)
+            document.querySelectorAll('nav button').forEach(btn => {
+                btn.className = "px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all text-blue-200 hover:text-white flex items-center gap-1.5";
+            });
+
+            // Tampilkan view yang aktif
+            const activeSection = document.getElementById(`view-${viewName}`);
+            if (activeSection) {
+                activeSection.classList.add('active');
+            }
+
+            // Atur highlight di menu navigasi
+            const activeBtn = document.getElementById(`nav-${viewName}`);
+            if (activeBtn) {
+                activeBtn.className = "px-3 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all text-white bg-blue-600 shadow-sm flex items-center gap-1.5";
+            }
+
+            // Sync UI inputs if switching to cloud
+            if (viewName === 'cloud') {
+                const url = localStorage.getItem('SIPINTER_GAS_URL') || '';
+                document.getElementById('gas-setting-url').value = url;
+            }
+
+            renderDashboard();
+        }
+
+        function openRegisterView() {
+            resetForm();
+            switchView('form');
+        }
+
+        function resetFormAndGoBack() {
+            resetForm();
+            switchView('monitor');
+        }
+
+        // SINKRONISASI CLOUD DARI TAB SETTING
+        function toggleSettingConnection() {
+            const urlInput = document.getElementById('gas-setting-url');
+            const btn = document.getElementById('btn-setting-connect');
+            const isConnected = btn.innerText === "Putuskan Hubungan";
+
+            if (!isConnected) {
+                const url = urlInput.value.trim();
+                if (!url.startsWith("https://script.google.com")) {
+                    showToast("Format URL Google Apps Script tidak valid!", "error");
+                    return;
+                }
+                localStorage.setItem('SIPINTER_GAS_URL', url);
+                lockConnectionUI(url);
+                showToast("URL Berhasil disimpan. Menjalankan sinkronisasi pertama...", "info");
+                pullData();
+            } else {
+                triggerConfirmModal(
+                    "Putuskan Koneksi Cloud?",
+                    "Aplikasi akan kembali berjalan dalam mode lokal sepenuhnya. Seluruh tautan ke Google Sheet akan dilepas.",
+                    () => {
+                        localStorage.removeItem('SIPINTER_GAS_URL');
+                        unlockConnectionUI();
+                        showToast("Koneksi cloud diputuskan.", "warning");
+                    }
+                );
+            }
+        }
+
+        function lockConnectionUI(url) {
+            // Update Tab Cloud Page
+            const urlInputCloud = document.getElementById('gas-setting-url');
+            const btnCloud = document.getElementById('btn-setting-connect');
+            const btnPullCloud = document.getElementById('btn-setting-pull');
+            const btnPushCloud = document.getElementById('btn-setting-push');
+
+            if (urlInputCloud) {
+                urlInputCloud.value = url;
+                urlInputCloud.readOnly = true;
+                urlInputCloud.className = "w-full text-xs bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-lg px-3 py-2.5 focus:outline-none transition-all";
+            }
+            if (btnCloud) {
+                btnCloud.innerText = "Putuskan Hubungan";
+                btnCloud.className = "px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold uppercase tracking-wider rounded-lg transition-all shadow-sm";
+            }
+
+            if (btnPullCloud) {
+                btnPullCloud.disabled = false;
+                btnPullCloud.className = "px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold uppercase rounded-lg transition-all border border-emerald-200";
+            }
+            if (btnPushCloud) {
+                btnPushCloud.disabled = false;
+                btnPushCloud.className = "px-3 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold uppercase rounded-lg transition-all border border-blue-200";
+            }
+
+            const cloudBadge = document.getElementById('status-cloud-badge');
+            if (cloudBadge) {
+                cloudBadge.innerText = "ONLINE (TERHUBUNG)";
+                cloudBadge.className = "text-emerald-600 font-bold";
+            }
+
+            // Update global Header connection Banner
+            const bannerAlert = document.getElementById('sync-banner-alert');
+            if (bannerAlert) {
+                bannerAlert.classList.remove('hidden');
+            }
+        }
+
+        function unlockConnectionUI() {
+            // Update Tab Cloud Page
+            const urlInputCloud = document.getElementById('gas-setting-url');
+            const btnCloud = document.getElementById('btn-setting-connect');
+            const btnPullCloud = document.getElementById('btn-setting-pull');
+            const btnPushCloud = document.getElementById('btn-setting-push');
+
+            if (urlInputCloud) {
+                urlInputCloud.value = "";
+                urlInputCloud.readOnly = false;
+                urlInputCloud.className = "w-full text-xs bg-white border border-slate-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all";
+            }
+            if (btnCloud) {
+                btnCloud.innerText = "Hubungkan";
+                btnCloud.className = "px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold uppercase tracking-wider rounded-lg transition-all shadow-sm";
+            }
+
+            if (btnPullCloud) {
+                btnPullCloud.disabled = true;
+                btnPullCloud.className = "px-3 py-2 bg-slate-100 text-slate-400 cursor-not-allowed text-xs font-bold uppercase rounded-lg transition-all";
+            }
+            if (btnPushCloud) {
+                btnPushCloud.disabled = true;
+                btnPushCloud.className = "px-3 py-2 bg-slate-100 text-slate-400 cursor-not-allowed text-xs font-bold uppercase rounded-lg transition-all";
+            }
+
+            const cloudBadge = document.getElementById('status-cloud-badge');
+            if (cloudBadge) {
+                cloudBadge.innerText = "TERPUTUS (MODE LOKAL)";
+                cloudBadge.className = "text-rose-600 font-bold";
+            }
+
+            // Update global Header connection Banner
+            const bannerAlert = document.getElementById('sync-banner-alert');
+            if (bannerAlert) {
+                bannerAlert.classList.add('hidden');
+            }
+        }
+
+        // AMBIL DATA DARI CLOUD (PULL DATA)
+        async function pullData() {
+            const url = localStorage.getItem('SIPINTER_GAS_URL');
+            if (!url) return;
+
+            const cloudBadge = document.getElementById('status-cloud-badge');
+            if (cloudBadge) {
+                cloudBadge.innerHTML = '<span class="text-blue-600 font-medium animate-pulse">Menghubungi Cloud...</span>';
+            }
+            
+            try {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error("Respons jaringan gagal");
+                const resData = await response.json();
+                
+                if (resData.status === "success") {
+                    const serverPatients = resData.data || [];
+                    resolveConflicts(serverPatients);
+                    showToast("Sinkronisasi penarikan data (Pull) sukses dilakukan.", "success");
+                } else {
+                    throw new Error(resData.message || "Gagal memproses data server");
+                }
+            } catch (err) {
+                showToast("Gagal mengambil data dari Google Sheets. Periksa jaringan Anda.", "error");
+                console.error(err);
+            } finally {
+                if (cloudBadge) {
+                    cloudBadge.innerText = "ONLINE (TERHUBUNG)";
+                    cloudBadge.className = "text-emerald-600 font-bold";
+                }
+            }
+        }
+
+        // KIRIM DATA KE CLOUD (PUSH DATA)
+        async function pushData() {
+            const url = localStorage.getItem('SIPINTER_GAS_URL');
+            if (!url) return;
+
+            const cloudBadge = document.getElementById('status-cloud-badge');
+            if (cloudBadge) {
+                cloudBadge.innerHTML = '<span class="text-blue-600 font-medium animate-pulse">Mengunggah ke Cloud...</span>';
+            }
+            
+            try {
+                const payload = { data: patients };
+                await fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors', // Mencegah isu CORS di client browser
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                showToast("Unggahan data dikirim. Menyinkronkan ulang...", "info");
+                setTimeout(pullData, 1500);
+
+            } catch (err) {
+                showToast("Gagal melakukan pengiriman data ke Google Sheets.", "error");
+                console.error(err);
+                if (cloudBadge) {
+                    cloudBadge.innerText = "ONLINE (TERHUBUNG)";
+                    cloudBadge.className = "text-emerald-600 font-bold";
+                }
+            }
+        }
+
+        // LOGIKA PENYELESAIAN KONFLIK DUA ARAH (TIMESTAMP BASED CONFLICT RESOLUTION)
+        function resolveConflicts(serverList) {
+            const clientMap = new Map(patients.map(p => [p.ID, p]));
+            const serverMap = new Map(serverList.map(p => [p.ID, p]));
+            
+            const mergedMap = new Map();
+            const allIds = new Set([...clientMap.keys(), ...serverMap.keys()]);
+            
+            allIds.forEach(id => {
+                const clientItem = clientMap.get(id);
+                const serverItem = serverMap.get(id);
+                
+                if (clientItem && serverItem) {
+                    const clientTime = new Date(clientItem.UpdatedAt).getTime();
+                    const serverTime = new Date(serverItem.UpdatedAt).getTime();
+                    
+                    if (clientTime >= serverTime) {
+                        mergedMap.set(id, clientItem);
+                    } else {
+                        mergedMap.set(id, serverItem);
+                    }
+                } else if (clientItem) {
+                    mergedMap.set(id, clientItem);
+                } else {
+                    mergedMap.set(id, serverItem);
+                }
+            });
+            
+            patients = Array.from(mergedMap.values());
+            saveToLocalStorage(false); // Simpan secara lokal tanpa trigger push loop back
+            renderDashboard();
+        }
+
+        // SIMPAN KE LOCALSTORAGE
+        function saveToLocalStorage(triggerCloudPush = true) {
+            localStorage.setItem('SIPINTER_IRNA_PATIENTS', JSON.stringify(patients));
+            
+            if (triggerCloudPush && localStorage.getItem('SIPINTER_GAS_URL')) {
+                pushData();
+            }
+        }
+
+        // SET SHIFT TAMPILAN SBAR
+        function setVisualShift(shift) {
+            visualShift = shift;
+            const bannerShift = document.getElementById('banner-active-shift');
+            if (bannerShift) {
+                bannerShift.innerText = shift;
+            }
+            
+            const buttons = document.querySelectorAll('#vs-selector-container button');
+            buttons.forEach(btn => {
+                const btnId = btn.id.replace('vs-', '');
+                if (btnId === shift) {
+                    btn.className = `vs-btn px-3 py-1.5 text-xs font-bold rounded-lg transition-all bg-amber-100 text-amber-800 ring-1 ring-amber-400`;
+                } else {
+                    btn.className = `vs-btn px-3 py-1.5 text-xs font-bold rounded-lg transition-all text-slate-600 hover:bg-slate-200`;
+                }
+            });
+            
+            renderDashboard();
+        }
+
+        // FORM STATUS DROP DOWN CHANGE EVENT
+        function handleStatusChange() {
+            const statusSelect = document.getElementById('p-status');
+            const bedInput = document.getElementById('p-bed');
+            
+            if (statusSelect && bedInput) {
+                if (statusSelect.value !== "Aktif") {
+                    bedInput.value = "";
+                    bedInput.disabled = true;
+                    bedInput.placeholder = "Dikosongkan otomatis";
+                } else {
+                    bedInput.disabled = false;
+                    bedInput.placeholder = "Contoh: Sakura 01";
+                }
+            }
+        }
+
+        // EDIT ATAU INSERT PASIEN (FORM SUBMIT)
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            
+            const patientId = document.getElementById('form-patient-id').value;
+            const name = document.getElementById('p-name').value.trim();
+            const bed = document.getElementById('p-bed').value.trim();
+            const diagnosis = document.getElementById('p-diagnosis').value.trim();
+            const status = document.getElementById('p-status').value;
+            const dpjp = document.getElementById('p-dpjp').value.trim();
+            const konsulen = document.getElementById('p-konsulen').value.trim();
+            const pjNurse = document.getElementById('p-nurse').value.trim();
+            const shift = document.getElementById('p-shift').value;
+            
+            const inputS = document.getElementById('p-sbar-s').value.trim();
+            const inputB = document.getElementById('p-sbar-b').value.trim();
+            const inputA = document.getElementById('p-sbar-a').value.trim();
+            const inputR = document.getElementById('p-sbar-r').value.trim();
+
+            const timestampFormatted = formatDateIndonesian(new Date());
+
+            if (!name || !diagnosis || !dpjp || !pjNurse) {
+                showToast("Harap lengkapi semua bidang bertanda bintang (*)", "warning");
+                return;
+            }
+
+            if (patientId) {
+                // EDIT DATA PASIEN
+                const index = patients.findIndex(p => p.ID === patientId);
+                if (index !== -1) {
+                    const oldPatient = patients[index];
+                    let updatedLogs = [...(oldPatient.LogsJson || [])];
+
+                    const isSbarChanged = (oldPatient.S !== inputS || oldPatient.B !== inputB || oldPatient.A !== inputA || oldPatient.R !== inputR);
+                    const isShiftOrNurseChanged = (oldPatient.Shift !== shift || oldPatient.PjNurse !== pjNurse);
+
+                    if ((isSbarChanged || isShiftOrNurseChanged) && (oldPatient.S || oldPatient.B || oldPatient.A || oldPatient.R)) {
+                        updatedLogs.unshift({
+                            timestamp: oldPatient.UpdatedAtFormatted || formatDateIndonesian(new Date(oldPatient.UpdatedAt)),
+                            shift: oldPatient.Shift,
+                            pjNurse: oldPatient.PjNurse,
+                            s: oldPatient.S || "-",
+                            b: oldPatient.B || "-",
+                            a: oldPatient.A || "-",
+                            r: oldPatient.R || "-"
+                        });
+                    }
+
+                    // Skenario DISPOSISI DAN PELEPASAN BED
+                    let finalBed = bed;
+                    let finalS = inputS;
+                    let finalB = inputB;
+                    let finalA = inputA;
+                    let finalR = inputR;
+                    let finalStatus = status;
+
+                    if (status !== "Aktif") {
+                        updatedLogs.unshift({
+                            timestamp: timestampFormatted,
+                            shift: shift,
+                            pjNurse: pjNurse,
+                            s: inputS || "-",
+                            b: inputB || "-",
+                            a: inputA || "-",
+                            r: inputR || "-",
+                            note: `Disposisi Pasien: ${status}`
+                        });
+                        
+                        finalBed = ""; 
+                        finalS = "";
+                        finalB = "";
+                        finalA = "";
+                        finalR = "";
+                        showToast(`Pasien ${name} dipindahkan ke Tab Riwayat/Arsip. Bed dibebaskan.`, "info");
+                    }
+
+                    patients[index] = {
+                        ...oldPatient,
+                        Name: name,
+                        Bed: finalBed,
+                        Diagnosis: diagnosis,
+                        DPJP: dpjp,
+                        Konsulen: konsulen,
+                        PjNurse: pjNurse,
+                        Shift: shift,
+                        Status: finalStatus,
+                        S: finalS,
+                        B: finalB,
+                        A: finalA,
+                        R: finalR,
+                        UpdatedAt: new Date().toISOString(),
+                        UpdatedAtFormatted: timestampFormatted,
+                        LogsJson: updatedLogs
+                    };
+
+                    showToast(`Data Pasien ${name} berhasil disimpan dan diperbarui.`, "success");
+                }
+            } else {
+                // BUAT BARU
+                const newId = "p-" + Date.now();
+                
+                const newPatient = {
+                    ID: newId,
+                    Name: name,
+                    Bed: status === "Aktif" ? bed : "", 
+                    Diagnosis: diagnosis,
+                    DPJP: dpjp,
+                    Konsulen: konsulen,
+                    PjNurse: pjNurse,
+                    Shift: shift,
+                    Status: status,
+                    S: inputS,
+                    B: inputB,
+                    A: inputA,
+                    R: inputR,
+                    UpdatedAt: new Date().toISOString(),
+                    UpdatedAtFormatted: timestampFormatted,
+                    LogsJson: []
+                };
+
+                patients.unshift(newPatient);
+                showToast(`Pasien baru ${name} sukses ditambahkan ke bangsal.`, "success");
+            }
+
+            saveToLocalStorage();
+            resetForm();
+            switchView('monitor');
+        }
+
+        // RESET FORM INPUT
+        function resetForm() {
+            const form = document.getElementById('patient-form');
+            if (form) form.reset();
+            
+            const formId = document.getElementById('form-patient-id');
+            if (formId) formId.value = "";
+            
+            const bed = document.getElementById('p-bed');
+            if (bed) {
+                bed.disabled = false;
+                bed.placeholder = "Contoh: Sakura 01";
+            }
+            
+            const title = document.getElementById('form-title');
+            if (title) title.innerText = "Daftar / Update Pasien";
+        }
+
+        // SET PASIEN DI FORM UNTUK EDIT
+        function editPatient(id) {
+            const patient = patients.find(p => p.ID === id);
+            if (!patient) return;
+
+            document.getElementById('form-patient-id').value = patient.ID;
+            document.getElementById('p-name').value = patient.Name;
+            document.getElementById('p-bed').value = patient.Bed;
+            document.getElementById('p-status').value = patient.Status;
+            document.getElementById('p-diagnosis').value = patient.Diagnosis;
+            document.getElementById('p-dpjp').value = patient.DPJP;
+            document.getElementById('p-konsulen').value = patient.Konsulen;
+            document.getElementById('p-nurse').value = patient.PjNurse;
+            document.getElementById('p-shift').value = patient.Shift;
+            
+            document.getElementById('p-sbar-s').value = patient.S || "";
+            document.getElementById('p-sbar-b').value = patient.B || "";
+            document.getElementById('p-sbar-a').value = patient.A || "";
+            document.getElementById('p-sbar-r').value = patient.R || "";
+
+            handleStatusChange();
+
+            document.getElementById('form-title').innerText = "Edit Data Pasien: " + patient.Name;
+            switchView('form');
+        }
+
+        // SBAR QUICK FILL TRIGGER
+        function quickFillSbar(id, shiftName) {
+            const index = patients.findIndex(p => p.ID === id);
+            if (index === -1) return;
+            
+            editPatient(id);
+            document.getElementById('p-shift').value = shiftName;
+            document.getElementById('p-sbar-s').focus();
+            
+            showToast(`Mengaktifkan input SBAR cepat untuk Shift ${shiftName}. Silakan isi data baru.`, "info");
+        }
+
+        // PULIHKAN PASIEN DARI ARSIP
+        function restorePatient(id) {
+            triggerConfirmModal(
+                "Pulihkan Pasien Ke Rawat Aktif?",
+                "Pasien akan dipindahkan dari arsip kembali ke daftar perawatan aktif utama. Harap tentukan bed kembali setelah pulih.",
+                () => {
+                    const index = patients.findIndex(p => p.ID === id);
+                    if (index !== -1) {
+                        patients[index].Status = "Aktif";
+                        patients[index].UpdatedAt = new Date().toISOString();
+                        patients[index].UpdatedAtFormatted = formatDateIndonesian(new Date());
+                        
+                        saveToLocalStorage();
+                        showToast(`Pasien ${patients[index].Name} dikembalikan ke status aktif.`, "success");
+                        editPatient(id);
+                    }
+                }
+            );
+        }
+
+        // HAPUS PASIEN PERMANEN
+        function deletePatientPermanently(id) {
+            const patient = patients.find(p => p.ID === id);
+            if (!patient) return;
+
+            triggerConfirmModal(
+                "Hapus Rekam Medis Secara Permanen?",
+                `Apakah Anda yakin ingin menghapus rekam medis pasien atas nama ${patient.Name}? Tindakan ini tidak dapat dibatalkan baik di browser lokal maupun sinkronisasi Google Sheets.`,
+                () => {
+                    patients = patients.filter(p => p.ID !== id);
+                    saveToLocalStorage();
+                    renderDashboard();
+                    showToast("Dokumen rekam medis dihapus permanen.", "error");
+                }
+            );
+        }
+
+        // TOGGLE LOG PERKEMBANGAN TIMELINE
+        function toggleLogTimeline(id) {
+            const logBox = document.getElementById(`log-container-${id}`);
+            if (logBox) {
+                logBox.classList.toggle('hidden');
+            }
+        }
+
+        // RENDER AREA DASHBOARD UTAMA
+        function renderDashboard() {
+            const searchQueryActive = document.getElementById('search-input').value.toLowerCase();
+            const searchQueryArchive = document.getElementById('archive-search-input').value.toLowerCase();
+            const listContainer = document.getElementById('patient-list-container');
+            const archiveContainer = document.getElementById('archive-list-container');
+            
+            const activeCount = patients.filter(p => p.Status === "Aktif").length;
+            const archiveCount = patients.filter(p => p.Status !== "Aktif").length;
+            
+            // Perbarui counter dinamis di tab navigasi
+            const countActiveBadge = document.getElementById('count-active');
+            const countArchiveBadge = document.getElementById('count-archive');
+            if (countActiveBadge) countActiveBadge.innerText = activeCount;
+            if (countArchiveBadge) countArchiveBadge.innerText = archiveCount;
+
+            const statusBedsBadge = document.getElementById('status-total-beds');
+            if (statusBedsBadge) {
+                statusBedsBadge.innerText = `${activeCount + archiveCount} Pasien`;
+            }
+
+            const printTimestamp = document.getElementById('print-timestamp');
+            if (printTimestamp) {
+                printTimestamp.innerText = "Waktu Cetak: " + formatDateIndonesian(new Date());
+            }
+
+            // 1. RENDER MONITOR BANGSAL (ACTIVE VIEW)
+            let activePatients = patients.filter(p => p.Status === "Aktif");
+            if (searchQueryActive) {
+                activePatients = activePatients.filter(p => 
+                    p.Name.toLowerCase().includes(searchQueryActive) || 
+                    (p.Bed && p.Bed.toLowerCase().includes(searchQueryActive)) || 
+                    p.Diagnosis.toLowerCase().includes(searchQueryActive) ||
+                    p.PjNurse.toLowerCase().includes(searchQueryActive)
+                );
+            }
+
+            if (activePatients.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl p-12 text-center border border-slate-200">
+                        <svg class="w-12 h-12 text-slate-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                        </svg>
+                        <p class="text-sm font-bold text-slate-600">Tidak Ada Data Pasien Aktif</p>
+                        <p class="text-xs text-slate-400 mt-1">Harap daftarkan pasien baru atau sesuaikan kata kunci pencarian Anda.</p>
+                    </div>
+                `;
+            } else {
+                let htmlActive = "";
+                activePatients.forEach(p => {
+                    const isShiftMatched = (p.Shift === visualShift);
+                    
+                    const shiftColorMap = {
+                        'Pagi': 'bg-amber-100 text-amber-800 border-amber-200',
+                        'Siang': 'bg-blue-100 text-blue-800 border-blue-200',
+                        'Malam': 'bg-purple-100 text-purple-800 border-purple-200'
+                    };
+                    const shiftBadge = shiftColorMap[p.Shift] || 'bg-slate-100 text-slate-800';
+
+                    htmlActive += `
+                        <article class="patient-card bg-white rounded-2xl border border-slate-200 shadow-sm p-5 hover:shadow-md transition-all flex flex-col justify-between">
+                            <div>
+                                <div class="flex justify-between items-start gap-2 border-b border-slate-100 pb-3 mb-4">
+                                    <div>
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <h3 class="text-md font-bold text-slate-900">${p.Name}</h3>
+                                            <span class="px-2 py-0.5 bg-blue-600 text-white text-[10px] font-bold rounded-lg uppercase tracking-wider">BED: ${p.Bed}</span>
+                                        </div>
+                                        <p class="text-xs text-slate-500 mt-1">Diagnosa: <span class="text-slate-800 font-semibold">${p.Diagnosis}</span></p>
+                                    </div>
+                                    <span class="px-2 py-1 border text-[10px] font-extrabold rounded-md uppercase shrink-0 ${shiftBadge}">${p.Shift}</span>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-100 mb-4">
+                                    <div>
+                                        <span class="block text-[9px] text-slate-400 font-bold uppercase tracking-wider">DPJP</span>
+                                        <span class="font-semibold text-slate-700">${p.DPJP}</span>
+                                    </div>
+                                    <div>
+                                        <span class="block text-[9px] text-slate-400 font-bold uppercase tracking-wider">PJ Perawat</span>
+                                        <span class="font-semibold text-slate-700">${p.PjNurse}</span>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-2">
+                                    <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                                        <svg class="w-3.5 h-3.5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                        Dokumentasi SBAR (Visual Shift: ${visualShift})
+                                    </h4>
+
+                                    ${isShiftMatched ? `
+                                        <div class="space-y-2">
+                                            <div class="bg-amber-50/60 p-2.5 rounded-lg text-xs border border-amber-100">
+                                                <strong class="text-amber-800 text-[10px] block mb-0.5">SITUATION (S)</strong>
+                                                <p class="text-slate-700 whitespace-pre-wrap">${p.S || '-'}</p>
+                                            </div>
+                                            <div class="bg-emerald-50/60 p-2.5 rounded-lg text-xs border border-emerald-100">
+                                                <strong class="text-emerald-800 text-[10px] block mb-0.5">BACKGROUND (B)</strong>
+                                                <p class="text-slate-700 whitespace-pre-wrap">${p.B || '-'}</p>
+                                            </div>
+                                            <div class="bg-blue-50/60 p-2.5 rounded-lg text-xs border border-blue-100">
+                                                <strong class="text-blue-800 text-[10px] block mb-0.5">ASSESSMENT (A)</strong>
+                                                <p class="text-slate-700 whitespace-pre-wrap">${p.A || '-'}</p>
+                                            </div>
+                                            <div class="bg-rose-50/60 p-2.5 rounded-lg text-xs border border-rose-100">
+                                                <strong class="text-rose-800 text-[10px] block mb-0.5">RECOMMENDATION (R)</strong>
+                                                <p class="text-slate-700 whitespace-pre-wrap">${p.R || '-'}</p>
+                                            </div>
+                                        </div>
+                                    ` : `
+                                        <div id="empty-sbar-action" class="bg-slate-50 border border-dashed border-slate-200 rounded-xl p-4 text-center space-y-2 no-print">
+                                            <p class="text-[11px] font-bold text-slate-400">SBAR Belum Diisi pada Shift ${visualShift}</p>
+                                            <button onclick="quickFillSbar('${p.ID}', '${visualShift}')" class="mx-auto px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold rounded-lg transition-all flex items-center justify-center gap-1 shadow-sm">
+                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                                                Isi SBAR Shift ${visualShift}
+                                            </button>
+                                        </div>
+                                        <div class="hidden print:block text-slate-400 italic text-[11px]">
+                                            [ SBAR Belum Diisi pada Shift ${visualShift} untuk cetakan ini ]
+                                        </div>
+                                    `}
+                                </div>
+                            </div>
+
+                            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2 no-print">
+                                <div class="text-[10px] text-slate-400">
+                                    Last Update: <span class="font-bold text-slate-500">${p.UpdatedAtFormatted ? p.UpdatedAtFormatted.split(' - ')[0] : 'Baru'}</span>
+                                </div>
+                                <button onclick="editPatient('${p.ID}')" class="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-600 text-xs font-bold rounded-xl transition-all flex items-center gap-1">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                    Edit SBAR / Disposisi
+                                </button>
+                            </div>
+                        </article>
+                    `;
+                });
+                listContainer.innerHTML = htmlActive;
+            }
+
+            // 2. RENDER ARSIP & RIWAYAT (ARCHIVE VIEW)
+            let archivePatients = patients.filter(p => p.Status !== "Aktif");
+            if (searchQueryArchive) {
+                archivePatients = archivePatients.filter(p => 
+                    p.Name.toLowerCase().includes(searchQueryArchive) || 
+                    p.Diagnosis.toLowerCase().includes(searchQueryArchive)
+                );
+            }
+
+            if (archivePatients.length === 0) {
+                archiveContainer.innerHTML = `
+                    <div class="bg-slate-50 rounded-2xl p-8 text-center border border-dashed border-slate-200">
+                        <p class="text-xs font-bold text-slate-400">Arsip Masih Kosong</p>
+                    </div>
+                `;
+            } else {
+                let htmlArchive = "";
+                archivePatients.forEach(p => {
+                    const hasLogs = p.LogsJson && p.LogsJson.length > 0;
+                    
+                    const statusColorMap = {
+                        'Pulang/Sembuh': 'bg-sky-100 text-sky-800 border-sky-200',
+                        'APS': 'bg-orange-100 text-orange-800 border-orange-200',
+                        'Meninggal': 'bg-slate-900 text-slate-100 border-slate-900',
+                        'Pindah Ruang': 'bg-teal-100 text-teal-800 border-teal-200',
+                        'Rujuk': 'bg-rose-100 text-rose-800 border-rose-200'
+                    };
+                    const statusBadge = statusColorMap[p.Status] || 'bg-slate-100 text-slate-800';
+
+                    htmlArchive += `
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                            <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200/60 pb-2">
+                                <div class="flex items-center gap-2">
+                                    <strong class="text-sm text-slate-800">${p.Name}</strong>
+                                    <span class="px-2 py-0.5 border text-[9px] font-bold rounded uppercase tracking-wider ${statusBadge}">${p.Status}</span>
+                                </div>
+                                <span class="text-[10px] text-slate-400">Diarsipkan: ${p.UpdatedAtFormatted || formatDateIndonesian(new Date(p.UpdatedAt))}</span>
+                            </div>
+
+                            <p class="text-xs text-slate-600">Diagnosa: <span class="font-bold text-slate-800">${p.Diagnosis}</span> | DPJP: <span class="font-semibold text-slate-700">${p.DPJP}</span></p>
+
+                            ${hasLogs ? `
+                                <div class="pt-2">
+                                    <button onclick="toggleLogTimeline('${p.ID}')" class="flex items-center gap-1 text-[10px] font-bold text-blue-600 hover:text-blue-800 transition-all">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                        Buka Logs / Rekam Perkembangan Pasien (${p.LogsJson.length} Perubahan)
+                                    </button>
+                                    
+                                    <div id="log-container-${p.ID}" class="hidden mt-2 space-y-2 pl-3 border-l-2 border-slate-300">
+                                        ${p.LogsJson.map((log, lIdx) => `
+                                            <div class="text-[11px] bg-white border border-slate-150 rounded-lg p-2.5 space-y-1">
+                                                <div class="flex items-center justify-between text-[9px] text-slate-400 font-bold border-b border-slate-100 pb-1.5">
+                                                    <span>Entri #${p.LogsJson.length - lIdx} - ${log.timestamp}</span>
+                                                    <span>Shift ${log.shift} / PJ: ${log.pjNurse}</span>
+                                                </div>
+                                                ${log.note ? `<p class="text-[9px] font-bold text-blue-600 italic">${log.note}</p>` : ''}
+                                                <div class="grid grid-cols-1 md:grid-cols-4 gap-1.5 text-xs text-slate-600">
+                                                    <div><strong>S:</strong> ${log.s}</div>
+                                                    <div><strong>B:</strong> ${log.b}</div>
+                                                    <div><strong>A:</strong> ${log.a}</div>
+                                                    <div><strong>R:</strong> ${log.r}</div>
+                                                </div>
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                            ` : ''}
+
+                            <div class="flex justify-end gap-2 pt-2 border-t border-slate-200/60">
+                                <button onclick="restorePatient('${p.ID}')" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 text-[10px] font-bold rounded-lg transition-all flex items-center gap-1">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.75 8.25H12"/></svg>
+                                    Pulihkan Pasien
+                                </button>
+                                <button onclick="deletePatientPermanently('${p.ID}')" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] font-bold rounded-lg transition-all flex items-center gap-1">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                    Hapus
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+                archiveContainer.innerHTML = htmlArchive;
+            }
+        }
+
+        // KETIKA HALAMAN SELESAI DIMUAT
+        window.onload = function() {
+            initDefaultData();
+            
+            const savedUrl = localStorage.getItem('SIPINTER_GAS_URL');
+            if (savedUrl) {
+                lockConnectionUI(savedUrl);
+                pullData();
+            } else {
+                unlockConnectionUI();
+                renderDashboard();
+            }
+        };
+    </script>
+</body>
+</html>
